@@ -144,6 +144,16 @@ describe("reports", () => {
     expect(document.querySelector("#termOut .tag-star")).not.toBeNull();
   });
 
+  it("shows times present against times school opened, with the percentage", () => {
+    setState({ attendance: { "2026-09-14": { s1: { morning: true, afternoon: true } }, "2026-09-15": { s1: { morning: true } } } });
+    renderTerm();
+    const row = document.querySelector("#termOut tbody tr");
+    // Four school days have occurred, so school has opened eight times.
+    expect(row.querySelector(".att-count").textContent).toBe("3 / 8");
+    expect(row.querySelector(".mini-pct").textContent).toBe("37.5%");
+    expect(document.querySelector("#termOut tfoot").textContent).toContain("3 / 24 (12.5%)");
+  });
+
   it("copes with no students", () => {
     setState({ students: [] });
     renderWeekly();

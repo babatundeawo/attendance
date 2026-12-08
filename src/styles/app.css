@@ -885,6 +885,15 @@ tfoot td {
 .col-bar {
   min-width: 9rem;
 }
+.att-count {
+  margin-bottom: var(--s-1);
+  font-weight: 700;
+  white-space: nowrap;
+}
+.term-table th,
+.term-table td {
+  padding-inline: var(--s-3);
+}
 .mini-bar-wrap {
   display: flex;
   align-items: center;
