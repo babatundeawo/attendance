@@ -151,7 +151,17 @@ describe("reports", () => {
     // Four school days have occurred, so school has opened eight times.
     expect(row.querySelector(".att-count").textContent).toBe("3 / 8");
     expect(row.querySelector(".mini-pct").textContent).toBe("37.5%");
-    expect(document.querySelector("#termOut tfoot").textContent).toContain("3 / 24 (12.5%)");
+    expect([...document.querySelectorAll("#termOut tfoot")].at(-1).textContent).toContain("3 / 24 (12.5%)");
+  });
+
+  it("splits the term report into males and females in register order, with totals", () => {
+    setState({ attendance: { "2026-09-14": { s1: { morning: true, afternoon: true }, s2: { morning: true } } } });
+    renderTerm();
+    expect([...document.querySelectorAll("#termOut .group-title")].map((n) => n.textContent)).toEqual(["Males", "Females", "Whole class"]);
+    const [males, females] = document.querySelectorAll("#termOut table");
+    expect([...males.querySelectorAll("tbody tr td:nth-child(2)")].map((n) => n.firstChild.textContent)).toEqual(["ADAMS JOHN", EVIL]);
+    expect(males.querySelector("tfoot").textContent).toBe("Males total2 / 16 (12.5%)");
+    expect(females.querySelector("tfoot").textContent).toBe("Females total1 / 8 (12.5%)");
   });
 
   it("copes with no students", () => {
