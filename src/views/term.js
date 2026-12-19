@@ -1,9 +1,29 @@
 /** Term report: males and females in register order, with times present against times school opened. */
 import { AT_RISK_BELOW, TERM_START, WEEKS } from "../config.js";
 import { downloadCsv, h, icon, mount } from "../dom.js";
-import { termSummary, todayStr } from "../logic.js";
+import { addDays, dstr, parseD, sortStudents, SESSIONS, termSummary, todayStr } from "../logic.js";
 import { state } from "../store.js";
 import { miniBar } from "./weekly.js";
+
+/**
+ * Every registered day as one row per student: Date, Name, Gender, AM, PM (1 = present, 0 = absent).
+ * Holidays are added as rows whose Name is HOLIDAY and whose Note is the reason. Only dates inside the term are listed.
+ * Termbook's "Import daily marks" reads this file.
+ */
+export function dailyMarksRows({ students, attendance, holidays, termStart, weeks }) {
+  const first = termStart, last = dstr(addDays(parseD(termStart), weeks * 7 - 1));
+  const inTerm = (ds) => ds >= first && ds <= last;
+  const rows = [["Date", "Name", "Gender", "AM", "PM", "Note"]];
+  const days = Object.keys(attendance).filter((ds) => inTerm(ds) && Object.values(attendance[ds] || {}).some((m) => m?.[SESSIONS.AM] || m?.[SESSIONS.PM])).sort();
+  for (const ds of days) {
+    for (const st of sortStudents(students)) {
+      const m = attendance[ds]?.[st.id] || {};
+      rows.push([ds, st.name, st.gender, m[SESSIONS.AM] ? 1 : 0, m[SESSIONS.PM] ? 1 : 0, ""]);
+    }
+  }
+  for (const ds of Object.keys(holidays).filter(inTerm).sort()) rows.push([ds, "HOLIDAY", "", "", "", holidays[ds]?.label || ""]);
+  return rows;
+}
 
 const reportTable = (rows, totalLabel, totalValue) =>
   h(
@@ -58,6 +78,8 @@ export function renderTerm() {
 
   const exportBtn = h("button", { class: "btn btn-secondary btn-sm", type: "button", onclick: () => downloadCsv("term-attendance.csv", csvRows) }, icon("download", 16), " Export CSV");
 
+  const dailyBtn = h("button", { class: "btn btn-secondary btn-sm", type: "button", onclick: () => downloadCsv("attendance-daily-marks.csv", dailyMarksRows({ students: state.students, attendance: state.attendance, holidays: state.holidays, termStart: TERM_START, weeks: WEEKS })) }, icon("download", 16), " Export daily marks");
+
   mount(
     document.getElementById("termOut"),
     h(
@@ -69,7 +91,7 @@ export function renderTerm() {
       h("div", { class: "stat-card" }, h("div", { class: "v" }, s.atRisk), h("div", { class: "l" }, `Below ${AT_RISK_BELOW}%`)),
     ),
     h("p", { class: "note" }, "School opens twice a day (morning and afternoon). Weekends, holidays and future dates are not counted."),
-    h("div", { class: "section-head section-head-end" }, exportBtn),
+    h("div", { class: "section-head section-head-end" }, dailyBtn, exportBtn),
     s.rows.length
       ? [
           ...groupNodes,
