@@ -138,3 +138,18 @@ describe("csv", () => {
     expect(toCsv([["a", "b"], [1, 2]])).toBe("a,b\r\n1,2");
   });
 });
+
+import { dailyMarksRows } from "../src/views/term.js";
+describe("dailyMarksRows", () => {
+  it("lists every registered day per student plus holidays, inside the term only", () => {
+    const students = [{ id: "a", name: "ADA", gender: "F", order: 1 }, { id: "b", name: "BOLA", gender: "M", order: 1 }];
+    const attendance = { "2026-09-14": { a: { morning: true, afternoon: true }, b: { morning: true } }, "2026-09-15": {}, "2025-01-01": { a: { morning: true } } };
+    const rows = dailyMarksRows({ students, attendance, holidays: { "2026-09-16": { label: "Eid" }, "2030-01-01": { label: "x" } }, termStart: "2026-09-14", weeks: 13 });
+    expect(rows[0]).toEqual(["Date", "Name", "Gender", "AM", "PM", "Note"]);
+    const body = rows.slice(1).map((r) => r.join("|"));
+    expect(body).toContain("2026-09-14|ADA|F|1|1|");
+    expect(body).toContain("2026-09-14|BOLA|M|1|0|");
+    expect(body).toContain("2026-09-16|HOLIDAY||||Eid");
+    expect(body.some((r) => r.startsWith("2025") || r.startsWith("2026-09-15") || r.startsWith("2030"))).toBe(false);
+  });
+});
